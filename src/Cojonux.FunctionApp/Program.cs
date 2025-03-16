@@ -1,6 +1,5 @@
 using System.Reflection;
 using Cojonux.Infrastructure;
-using Microsoft.ApplicationInsights.Extensibility;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -18,7 +17,6 @@ builder.ConfigureFunctionsWebApplication();
 //     .ConfigureFunctionsApplicationInsights();
 
 var appName = Assembly.GetExecutingAssembly().GetName().Name;
-
 Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
     .MinimumLevel.Override("Worker", LogEventLevel.Warning)
@@ -31,7 +29,7 @@ Log.Logger = new LoggerConfiguration()
     .Enrich.WithProperty("Application", appName)
     .Enrich.FromLogContext()
     //.WriteTo.ApplicationInsights(TelemetryConfiguration.CreateDefault(), TelemetryConverter.Traces)
-    .WriteTo.Console(theme:AnsiConsoleTheme.Code)
+    .WriteTo.Console(theme: AnsiConsoleTheme.Code)
     .CreateLogger();
 
 builder.Services.AddLogging(lb => { lb.AddSerilog(Log.Logger, true); });

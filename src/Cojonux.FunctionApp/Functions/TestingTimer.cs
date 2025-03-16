@@ -1,5 +1,4 @@
-﻿using Cojonux.Infrastructure.Context;
-using Microsoft.Azure.Functions.Worker;
+﻿using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
 namespace Cojonux.FunctionApp.Functions;
@@ -14,7 +13,7 @@ public class TestingTimer
     }
 
     [Function("TestingTimer")]
-    public void Run([TimerTrigger("0 30 * * * *", RunOnStartup = true)] TimerInfo myTimer)
+    public void TestingTimerAsync([TimerTrigger("0 30 * * * *", RunOnStartup = true)] TimerInfo myTimer)
     {
         _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
 

@@ -1,8 +1,20 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.FunctionApp", "Cojonux.FunctionApp\Cojonux.FunctionApp.csproj", "{A02FF8E7-39D4-4940-BDB7-300BA44C690E}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{891A0E54-7DDC-4B67-A1D1-44422E8C7886}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Infrastructure", "Cojonux.Infrastructure\Cojonux.Infrastructure.csproj", "{2F53688D-CC90-45C0-AED7-95AC2FB05A44}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.FunctionApp", "src\Cojonux.FunctionApp\Cojonux.FunctionApp.csproj", "{A02FF8E7-39D4-4940-BDB7-300BA44C690E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Infrastructure", "src\Cojonux.Infrastructure\Cojonux.Infrastructure.csproj", "{2F53688D-CC90-45C0-AED7-95AC2FB05A44}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Application", "src\Cojonux.Application\Cojonux.Application.csproj", "{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Domain", "src\Cojonux.Domain\Cojonux.Domain.csproj", "{5B4795EA-1272-4D1F-A83F-1845F6B183E9}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{536C089D-F454-455B-9324-38C62CF411EF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Application.IntegrationTests", "tests\Cojonux.Application.IntegrationTests\Cojonux.Application.IntegrationTests.csproj", "{B6276436-D78F-4170-A619-9709B247B650}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cojonux.Domain.UnitTests", "tests\Cojonux.Domain.UnitTests\Cojonux.Domain.UnitTests.csproj", "{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -18,5 +30,29 @@ Global
 		{2F53688D-CC90-45C0-AED7-95AC2FB05A44}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2F53688D-CC90-45C0-AED7-95AC2FB05A44}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2F53688D-CC90-45C0-AED7-95AC2FB05A44}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B4795EA-1272-4D1F-A83F-1845F6B183E9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B4795EA-1272-4D1F-A83F-1845F6B183E9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B4795EA-1272-4D1F-A83F-1845F6B183E9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B4795EA-1272-4D1F-A83F-1845F6B183E9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B6276436-D78F-4170-A619-9709B247B650}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B6276436-D78F-4170-A619-9709B247B650}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B6276436-D78F-4170-A619-9709B247B650}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B6276436-D78F-4170-A619-9709B247B650}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A02FF8E7-39D4-4940-BDB7-300BA44C690E} = {891A0E54-7DDC-4B67-A1D1-44422E8C7886}
+		{2F53688D-CC90-45C0-AED7-95AC2FB05A44} = {891A0E54-7DDC-4B67-A1D1-44422E8C7886}
+		{EFCAAF99-0AF1-488C-8E51-568FB32E2C1F} = {891A0E54-7DDC-4B67-A1D1-44422E8C7886}
+		{5B4795EA-1272-4D1F-A83F-1845F6B183E9} = {891A0E54-7DDC-4B67-A1D1-44422E8C7886}
+		{B6276436-D78F-4170-A619-9709B247B650} = {536C089D-F454-455B-9324-38C62CF411EF}
+		{C281AB80-61DE-4AAE-A77E-A2BC36A0ED28} = {536C089D-F454-455B-9324-38C62CF411EF}
 	EndGlobalSection
 EndGlobal

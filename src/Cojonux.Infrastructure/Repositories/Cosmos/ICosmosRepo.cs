@@ -16,11 +16,11 @@ public class CosmosRepo : ICosmosRepo
 
     public CosmosRepo(IConfigurationSettingsService configurationSettingsService)
     {
-        string databaseId = configurationSettingsService.AppSettings.DatabaseConnectionString; // Database name
-        string helixEmployeesContainerId = "HelixEmployees";
+        string databaseId = "CojonuxDB";
+        string employeesContainerId = "Employees";
 
-        string endpoint = configurationSettingsService.AppSettings.DatabaseConnectionString; // Endpoint
-        string masterkey = configurationSettingsService.AppSettings.DatabaseConnectionString; // Master key
+        string endpoint = configurationSettingsService.AppSettings.CosmosDbEndpoint;
+        string masterkey = configurationSettingsService.AppSettings.CosmosDbMasterKey;
 
         Client = new CosmosClient(endpoint, masterkey,
             new CosmosClientOptions
@@ -32,6 +32,10 @@ public class CosmosRepo : ICosmosRepo
                 }
             });
 
-        EmployeeContainer = Client.GetContainer(databaseId, helixEmployeesContainerId);
+        // var client = new CosmosClientBuilder("https://localhost:8081", "C2y6yDjf5/R+ob0N8A7Cgv30VRDJIWEHLM+4QDU5DE2nQ9nDuVTqobD4b8mGGyPMbIZnqyMsEcaGQy67XIw/Jw==")
+        //     .WithSerializerOptions(new CosmosSerializationOptions {  PropertyNamingPolicy = CosmosPropertyNamingPolicy.CamelCase })
+        //     .Build();
+
+        EmployeeContainer = Client.GetContainer(databaseId, employeesContainerId);
     }
 }

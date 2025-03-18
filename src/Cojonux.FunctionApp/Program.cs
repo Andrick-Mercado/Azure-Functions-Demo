@@ -3,6 +3,7 @@ using Cojonux.Infrastructure;
 using Microsoft.Azure.Functions.Worker.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Serilog;
 using Serilog.Events;
 using Serilog.Sinks.SystemConsole.Themes;
@@ -32,7 +33,8 @@ Log.Logger = new LoggerConfiguration()
     .WriteTo.Console(theme: AnsiConsoleTheme.Code)
     .CreateLogger();
 
-builder.Services.AddLogging(lb => { lb.AddSerilog(Log.Logger, true); });
+builder.Services.AddLogging(lb => { lb.ClearProviders().AddSerilog(Log.Logger, true);});
+//builder.Services.AddLogging(lb => { lb.AddSerilog(Log.Logger, true); });
 
 builder.Services.AddInfrastructure();
 

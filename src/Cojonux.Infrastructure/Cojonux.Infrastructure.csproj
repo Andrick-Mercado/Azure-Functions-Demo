@@ -10,14 +10,14 @@
         <PackageReference Include="Microsoft.Azure.Cosmos" Version="3.47.2" />
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.3"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.3" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.3" />
         <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.3" />
         <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     </ItemGroup>
 
     <ItemGroup>
-      <Reference Include="Microsoft.Extensions.Logging.Abstractions">
-        <HintPath>..\..\..\..\..\Program Files\dotnet\shared\Microsoft.AspNetCore.App\9.0.3\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
-      </Reference>
+      <ProjectReference Include="..\Cojonux.Application\Cojonux.Application.csproj" />
+      <ProjectReference Include="..\Cojonux.Domain\Cojonux.Domain.csproj" />
     </ItemGroup>
 
 </Project>

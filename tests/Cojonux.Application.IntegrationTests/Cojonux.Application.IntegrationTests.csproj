@@ -6,4 +6,11 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\..\src\Cojonux.Application\Cojonux.Application.csproj" />
+      <ProjectReference Include="..\..\src\Cojonux.Domain\Cojonux.Domain.csproj" />
+      <ProjectReference Include="..\..\src\Cojonux.FunctionApp\Cojonux.FunctionApp.csproj" />
+      <ProjectReference Include="..\..\src\Cojonux.Infrastructure\Cojonux.Infrastructure.csproj" />
+    </ItemGroup>
+
 </Project>

@@ -10,4 +10,8 @@
       <Folder Include="Employee\" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\Cojonux.Domain\Cojonux.Domain.csproj" />
+    </ItemGroup>
+
 </Project>

@@ -3,19 +3,25 @@
 public class EntityExistResult<T>
 {
     public bool IsSuccessful { get; }
-    public bool IsNotSuccessful { get; }
-    public bool EntityExist { get; }
-    public bool EntityDoesNotExist { get; }
+    public bool IsNotSuccessful => IsSuccessful is false;
+    public bool DoesEntityExist { get; }
     public T Entity { get; }
-    public string Error { get; }
+    public List<string> Errors { get; }
 
-    public EntityExistResult(bool isSuccessful, bool entityExists, T entity, string error = null)
+    private EntityExistResult(bool isSuccessful, bool entityExists, T entity, List<string>? errors = null)
     {
         IsSuccessful = isSuccessful;
-        IsNotSuccessful = !IsSuccessful;            
-        EntityExist = entityExists;
-        EntityDoesNotExist = !EntityExist;
+        DoesEntityExist = entityExists;
         Entity = entity;
-        Error = error;
+        Errors = errors ?? [];
     }
+
+    public static EntityExistResult<T> NotSuccessful(List<string>? errors = null) =>
+        new(isSuccessful: false, entityExists: false, entity: default!, errors: errors);
+
+    public static EntityExistResult<T> EntityDoesNotExist() =>
+        new(isSuccessful: true, entityExists: false, entity: default!);
+
+    public static EntityExistResult<T> EntityExist(T entity) =>
+        new(isSuccessful: true, entityExists: true, entity: entity);
 }

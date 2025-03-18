@@ -8,8 +8,7 @@ public static class MiExtensions
     {
         var options = new JsonSerializerOptions
         {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = true
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
         return JsonSerializer.Serialize(obj, options);
     }

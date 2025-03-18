@@ -3,8 +3,8 @@
 public class RepoResult<T>
 {
     public bool IsSuccessful { get; }
-    public List<T> SuccessfulEntity{ get; }
-    public List<UnsuccessfulEntites<T>> UnsuccessfulEntities { get;}
+    public List<T> SuccessfulEntity { get; }
+    public List<UnsuccessfulEntites<T>> UnsuccessfulEntities { get; }
 
     public RepoResult(bool isSuccessful, List<T> successfulEntity, List<UnsuccessfulEntites<T>> unsuccessfulEntites)
     {
@@ -12,6 +12,10 @@ public class RepoResult<T>
         SuccessfulEntity = successfulEntity;
         UnsuccessfulEntities = unsuccessfulEntites;
     }
+
+    public static RepoResult<T> NotSuccessful(List<UnsuccessfulEntites<T>> unsuccessfulEntites) => new(false, [], unsuccessfulEntites);
+
+    public static RepoResult<T> Successful(List<T> successfulEntity) => new(true, successfulEntity, []);
 }
 
 public class UnsuccessfulEntites<T>

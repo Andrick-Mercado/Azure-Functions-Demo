@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using Cojonux.Infrastructure.Models;
 using Microsoft.Azure.Cosmos;
+using Microsoft.Extensions.Logging;
 
 namespace Cojonux.Infrastructure.Repositories.Cosmos.EmployeeContainer;
 
@@ -9,16 +10,21 @@ public interface ICosmosClientRequest<T>
     Task<RepoResult<T>> GetEntitiesAsync(Container container, string query);
     Task<Result<T>> GetEntityAsync(Container container, string query);
     Task<EntityExistResult<T>> GetEntityIfExistAsync(Container container, string query);
-    Task<Result<bool>> DoesEntityExistAsync(Container container, string quer, string entityIdy);
+    Task<Result<bool>> DoesEntityExistAsync(Container container, string query, string entityIdy);
     Task<Result<T>> SaveNewEntityAsync(Container container, T entity, string versionId);
-    Task<IntegratedResult<T>> SaveNewEntityAsync(Container container, T entity, string versionId, string entityIdentifier);
     Task<RepoResult<T>> SaveNewEntitiesAsync(Container container, IEnumerable<T> entities);
     Task<Result<T>> UpdateExistingEntityAsync(Container container, T entity, string entityId, string versionId);
-    Task<IntegratedResult<T>> UpdateExistingEntityAsync(Container container, T entity, string entityId, string versionId, string entityIdentifier);
 }
 
 public class CosmosClientRequest<T> : ICosmosClientRequest<T>
 {
+    private readonly ILogger<CosmosClientRequest<T>> _logger;
+
+    public CosmosClientRequest(ILogger<CosmosClientRequest<T>> logger)
+    {
+        _logger = logger;
+    }
+
     public async Task<Result<bool>> DoesEntityExistAsync(Container container, string query, string entityId)
     {
         try
@@ -26,54 +32,56 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
             var iterator = container.GetItemQueryIterator<T>(query);
             FeedResponse<T> page = await iterator.ReadNextAsync();
 
-            //Console.WriteLine($"Total rous to see if entity exist. {page.RequestCharge}");
-
+            _logger.LogInformation("Total RUs for {MethodName} to see if entity exists. Request charge: {RequestCharge}", nameof(DoesEntityExistAsync), page.RequestCharge);
             if (page.StatusCode == HttpStatusCode.OK && page.Resource.Any())
                 return Result<bool>.Successful(true);
 
             if (page.StatusCode == HttpStatusCode.OK)
                 return Result<bool>.Successful(false);
 
-            return Result<bool>.NotSuccessful(new List<string> { $"Searching for id: {entityId}. Cosmost did not return ok. Status: {page.StatusCode}" });
+            return Result<bool>.NotSuccessful([$"Searching for id: {entityId}. Cosmost did not return ok. Status: {page.StatusCode}"]);
         }
 
         catch (CosmosException exception)
         {
-            return Result<bool>.NotSuccessful(new List<string> { $"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}" });
+            return Result<bool>.NotSuccessful([$"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}"]);
         }
 
         catch (Exception exception)
         {
-            return Result<bool>.NotSuccessful(new List<string> { $"Message: {exception.Message}. Stack trace: {exception.StackTrace}" });
+            return Result<bool>.NotSuccessful([$"Message: {exception.Message}. Stack trace: {exception.StackTrace}"]);
         }
     }
 
     public async Task<RepoResult<T>> GetEntitiesAsync(Container container, string query)
     {
-        var entity = new List<T>();
+        var entities = new List<T>();
         var errors = new List<UnsuccessfulEntites<T>>();
-        var continuationToken = default(string);
-        double totalRous = 0;
+        var totalRous = 0.0;
 
-        do
+        try
         {
-            try
+            var iterator = container.GetItemQueryIterator<T>(query);
+            while (iterator.HasMoreResults)
             {
-                var iterator = container.GetItemQueryIterator<T>(query, continuationToken);
-                FeedResponse<T> page = await iterator.ReadNextAsync();
-                entity.AddRange(page.Resource);
-                continuationToken = page.ContinuationToken;
-                totalRous += page.RequestCharge;
+                FeedResponse<T> response = await iterator.ReadNextAsync();
+                totalRous += response.RequestCharge;
+                entities.AddRange(response.Resource);
             }
-            catch (Exception exception)
-            {
-                errors.Add(new UnsuccessfulEntites<T>(GetEntityInstance(), exception.Message));
-            }
-        } while (continuationToken != null);
+        }
+        catch (CosmosException ex)
+        {
+            _logger.LogError(ex, "CosmosException occurred while getting entities.");
+            errors.Add(new UnsuccessfulEntites<T>(default, ex.Message));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Exception occurred while getting entities.");
+            errors.Add(new UnsuccessfulEntites<T>(default, ex.Message));
+        }
 
-        //Console.WriteLine($"Total rous to GET all {entity.Count} entities: {totalRous}");
-        bool isSuccessful = !errors.Any();
-        return new RepoResult<T>(isSuccessful, entity, errors);
+        _logger.LogInformation("Total RUs for {MethodName} to get entities. Request charge: {RequestCharge}", nameof(GetEntitiesAsync), totalRous);
+        return new RepoResult<T>(isSuccessful: errors.Any() is false, entities, errors);
     }
 
     public async Task<Result<T>> GetEntityAsync(Container container, string query)
@@ -81,28 +89,28 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
         try
         {
             var iterator = container.GetItemQueryIterator<T>(query);
-            FeedResponse<T> page = await iterator.ReadNextAsync();
-
-            if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() == 1)
-                return Result<T>.Successful(page.Resource.First());
-
-            else
+            while (iterator.HasMoreResults)
             {
-                if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() == 0)
-                    return Result<T>.NotSuccessful(new List<string> { $"Entity does not exist" });
+                FeedResponse<T> response = await iterator.ReadNextAsync();
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() == 1)
+                    return Result<T>.Successful(response.Resource.First());
 
-                if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() > 1)
-                    return Result<T>.NotSuccessful(new List<string> { $"Multiple entities exist using this query." });
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() == 0)
+                    return Result<T>.NotSuccessful(["Entity does not exist"]);
 
-                return Result<T>.NotSuccessful(new List<string> { $"Status: {page?.StatusCode}. Could not find entity" });
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() > 1)
+                    return Result<T>.NotSuccessful(["Multiple entities exist using this query."]);
             }
+
+            return Result<T>.NotSuccessful(["Could not find entity"]);
         }
-        catch (Exception exception)
+        catch (CosmosException ex)
         {
-            return Result<T>.NotSuccessful(new List<string>
-            {
-                $"Helix Employee Repo Exception thrown when getting employee by id. Exception: {exception.Message}. Stack trace: {exception.StackTrace}"
-            });
+            return Result<T>.NotSuccessful([$"Status Code: {ex.StatusCode}. Message: {ex.Message}. Response Body: {ex.ResponseBody}"]);
+        }
+        catch (Exception ex)
+        {
+            return Result<T>.NotSuccessful([$"Message: {ex.Message}. Stack trace: {ex.StackTrace}"]);
         }
     }
 
@@ -111,30 +119,28 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
         try
         {
             var iterator = container.GetItemQueryIterator<T>(query);
-            FeedResponse<T> page = await iterator.ReadNextAsync();
-
-            if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() == 1)
-                return new EntityExistResult<T>(true, true, page.Resource.First());
-
-            else
+            while (iterator.HasMoreResults)
             {
-                if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() == 0)
-                    return new EntityExistResult<T>(true, false, GetEntityInstance());
+                FeedResponse<T> response = await iterator.ReadNextAsync();
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() == 1)
+                    return EntityExistResult<T>.EntityExist(response.Resource.First());
 
-                if (page.StatusCode == HttpStatusCode.OK && page.Resource.Count() > 1)
-                    return new EntityExistResult<T>(false, false, GetEntityInstance(), $"Multiple entities exist using this query {query}.");
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() == 0)
+                    return EntityExistResult<T>.EntityDoesNotExist();
 
-                return new EntityExistResult<T>(true, false, GetEntityInstance());
+                if (response.StatusCode == HttpStatusCode.OK && response.Resource.Count() > 1)
+                    return EntityExistResult<T>.NotSuccessful([$"Multiple entities exist using this query {query}."]);
             }
+
+            return EntityExistResult<T>.EntityDoesNotExist();
         }
         catch (CosmosException exception)
         {
-            return new EntityExistResult<T>(false, false, GetEntityInstance(), $"Repo Exception thrown when getting entity if exist. Query: {query}. Exception: {exception.Message}. Stack trace: {exception.StackTrace}");
+            return EntityExistResult<T>.NotSuccessful([$"Repo Exception thrown when getting entity if exist. Query: {query}. Exception: {exception.Message}. Stack trace: {exception.StackTrace}"]);
         }
-
         catch (Exception exception)
         {
-            return new EntityExistResult<T>(false, false, GetEntityInstance(), $"Repo Exception thrown when getting entity if exist. Query: {query}. Exception: {exception.Message}. Stack trace: {exception.StackTrace}");
+            return EntityExistResult<T>.NotSuccessful([$"Repo Exception thrown when getting entity if exist. Query: {query}. Exception: {exception.Message}. Stack trace: {exception.StackTrace}"]);
         }
     }
 
@@ -150,10 +156,12 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
                 successfulEntites.Add(result.Data);
 
             if (result.IsNotSuccessful)
-                unsuccessfulEntities.Add(new UnsuccessfulEntites<T>(entity, result.Errors.FirstOrDefault()));
+                unsuccessfulEntities.Add(new UnsuccessfulEntites<T>(entity, string.Join(", ", result.Errors)));
         }
 
-        return unsuccessfulEntities.Any() ? new RepoResult<T>(false, successfulEntites, unsuccessfulEntities) : new RepoResult<T>(true, successfulEntites, unsuccessfulEntities);
+        return unsuccessfulEntities.Count != 0 ?
+            new RepoResult<T>(false, successfulEntites, unsuccessfulEntities) :
+            new RepoResult<T>(true, successfulEntites, unsuccessfulEntities);
     }
 
     public async Task<Result<T>> SaveNewEntityAsync(Container container, T entity, string versionId)
@@ -161,46 +169,21 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
         try
         {
             var requestOptions = new ItemRequestOptions { IfMatchEtag = versionId };
-
-            ItemResponse<T> result = await container.CreateItemAsync<T>(entity);
-
-            if (result.StatusCode == HttpStatusCode.Created || result.StatusCode == HttpStatusCode.OK)
+            ItemResponse<T> result = await container.CreateItemAsync<T>(entity, requestOptions: requestOptions);
+            if (result.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK)
                 return Result<T>.Successful(entity);
 
-            else
-                return Result<T>.NotSuccessful(new List<string> { $"{result.StatusCode}" });
+            return Result<T>.NotSuccessful([$"{result.StatusCode}"]);
         }
 
         catch (CosmosException exception)
         {
-            return Result<T>.NotSuccessful(new List<string> { $"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}" });
+            return Result<T>.NotSuccessful([$"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}"]);
         }
 
         catch (Exception exception)
         {
-            return Result<T>.NotSuccessful(new List<string> { $"Message: {exception.Message}" });
-        }
-    }
-
-    public async Task<IntegratedResult<T>> SaveNewEntityAsync(Container container, T entity, string versionId, string entityIdentifier)
-    {
-        try
-        {
-            var requestOptions = new ItemRequestOptions { IfMatchEtag = versionId };
-            ItemResponse<T> result = await container.CreateItemAsync<T>(entity);
-            return result.StatusCode == HttpStatusCode.Created || result.StatusCode == HttpStatusCode.OK ?
-                new IntegratedResult<T>(entity, false) :
-                new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
-        }
-
-        catch (CosmosException exception)
-        {
-            return new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
-        }
-
-        catch (Exception exception)
-        {
-            return new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
+            return Result<T>.NotSuccessful([$"Message: {exception.Message}"]);
         }
     }
 
@@ -209,51 +192,21 @@ public class CosmosClientRequest<T> : ICosmosClientRequest<T>
         try
         {
             var requestOptions = new ItemRequestOptions { IfMatchEtag = versionId };
-            ItemResponse<T> result = await container.ReplaceItemAsync<T>(entity, entityId, null, requestOptions);
-            if (result.StatusCode == HttpStatusCode.Created || result.StatusCode == HttpStatusCode.OK)
+            ItemResponse<T> result = await container.ReplaceItemAsync<T>(entity, entityId, requestOptions: requestOptions);
+            if (result.StatusCode is HttpStatusCode.Created or HttpStatusCode.OK)
                 return Result<T>.Successful(result.Resource);
 
-            else
-            {
-                return Result<T>.NotSuccessful(new List<string> { $"{result.StatusCode}" });
-            }
+            return Result<T>.NotSuccessful([$"{result.StatusCode}"]);
         }
 
         catch (CosmosException exception)
         {
-            return Result<T>.NotSuccessful(new List<string> { $"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}" });
+            return Result<T>.NotSuccessful([$"Status Code: {exception.StatusCode}. Message: {exception.Message}. Response Body: {exception.ResponseBody}"]);
         }
 
         catch (Exception exception)
         {
-            return Result<T>.NotSuccessful(new List<string> { $"Message: {exception.Message}" });
+            return Result<T>.NotSuccessful([$"Message: {exception.Message}"]);
         }
-    }
-
-    public async Task<IntegratedResult<T>> UpdateExistingEntityAsync(Container container, T entity, string entityId, string versionId, string entityIdentifier)
-    {
-        try
-        {
-            var requestOptions = new ItemRequestOptions { IfMatchEtag = versionId };
-            ItemResponse<T> result = await container.ReplaceItemAsync<T>(entity, entityId, null, requestOptions);
-            return result.StatusCode == HttpStatusCode.Created || result.StatusCode == HttpStatusCode.OK ?
-                new IntegratedResult<T>(entity, false) :
-                new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
-        }
-
-        catch (CosmosException exception)
-        {
-            return new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
-        }
-
-        catch (Exception exception)
-        {
-            return new IntegratedResult<T>(GetEntityInstance(), true, new Issue());
-        }
-    }
-
-    private T GetEntityInstance()
-    {
-        return default;
     }
 }

@@ -1,8 +1,6 @@
-﻿using Cojonux.Infrastructure.Context;
-using Cojonux.Infrastructure.Repositories.Cosmos;
-using Cojonux.Infrastructure.Repositories.Cosmos.EmployeeContainer;
-using Microsoft.Azure.Cosmos;
-using Microsoft.Azure.Cosmos.Fluent;
+﻿using Cojonux.Application.Common.Interfaces;
+using Cojonux.Infrastructure.Context;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,8 +11,16 @@ public static class InjectDependencies
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
         // Database
-        services.AddSingleton<ICosmosRepo, CosmosRepo>();
-        services.AddSingleton(typeof(ICosmosClientRequest<>), typeof(CosmosClientRequest<>));
+        services.AddDbContext<CojonuxDbContext>((sp, options) =>
+        {
+            var configService = sp.GetRequiredService<IConfigurationSettingsService>();
+            options.UseCosmos(
+                configService.AppSettings.CosmosDbEndpoint,
+                configService.AppSettings.CosmosDbMasterKey,
+                databaseName: CojonuxDbContext.DatabaseName);
+        });
+
+        services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<CojonuxDbContext>());
 
         return services;
     }

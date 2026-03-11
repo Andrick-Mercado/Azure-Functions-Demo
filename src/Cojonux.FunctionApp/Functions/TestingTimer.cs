@@ -1,7 +1,7 @@
-﻿using Cojonux.Infrastructure.ExtMethods;
-using Cojonux.Infrastructure.Repositories.Cosmos;
-using Cojonux.Infrastructure.Repositories.Cosmos.EmployeeContainer;
+﻿using Cojonux.Application.Common.Interfaces;
+using Cojonux.Infrastructure.ExtMethods;
 using Microsoft.Azure.Functions.Worker;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Cojonux.FunctionApp.Functions;
@@ -9,14 +9,12 @@ namespace Cojonux.FunctionApp.Functions;
 public class TestingTimer
 {
     private readonly ILogger<TestingTimer> _logger;
-    private readonly ICosmosRepo _cosmosRepo;
-    private readonly ICosmosClientRequest<dynamic> _cosmosClientRequest;
+    private readonly IApplicationDbContext _context;
 
-    public TestingTimer(ILogger<TestingTimer> logger, ICosmosRepo cosmosRepo, ICosmosClientRequest<dynamic> cosmosClientRequest)
+    public TestingTimer(ILogger<TestingTimer> logger, IApplicationDbContext context)
     {
         _logger = logger;
-        _cosmosRepo = cosmosRepo;
-        _cosmosClientRequest = cosmosClientRequest;
+        _context = context;
     }
 
     [Function("TestingTimer")]
@@ -32,10 +30,8 @@ public class TestingTimer
         _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
 
 
-        var query = "SELECT * FROM c";
-        var container = _cosmosRepo.EmployeeContainer;
-        var result = await _cosmosClientRequest.GetEntitiesAsync(container, query);
+        var employees = await _context.Employees.ToListAsync(cancellationToken);
 
-        _logger.LogInformation(result.SuccessfulEntity.ToJsonCamelCase());
+        _logger.LogInformation(employees.ToJsonCamelCase());
     }
 }

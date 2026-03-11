@@ -12,7 +12,6 @@ public static class InjectDependencies
 {
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
-
         // Database
         services.AddSingleton<ICosmosRepo, CosmosRepo>();
         services.AddSingleton(typeof(ICosmosClientRequest<>), typeof(CosmosClientRequest<>));

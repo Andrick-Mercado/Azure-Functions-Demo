@@ -1,4 +1,5 @@
 ﻿using Cojonux.Application.Common.Interfaces;
+using Cojonux.Domain.Common;
 using Cojonux.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,25 +13,18 @@ public class CojonuxDbContext : DbContext, IApplicationDbContext
     {
     }
 
-    public DbSet<TodoList> TodoLists { get; set; }
-    public DbSet<TodoItem> TodoItems { get; set; }
     public DbSet<Employee> Employees { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultContainer(DatabaseName);
 
-        modelBuilder.Entity<TodoList>()
-            .ToContainer("TodoLists")
-            .HasPartitionKey(x => x.Id);
-
-        modelBuilder.Entity<TodoItem>()
-            .ToContainer("TodoItems")
-            .HasPartitionKey(x => x.Id);
+        modelBuilder.Ignore<DomainEvent>();
 
         modelBuilder.Entity<Employee>()
             .ToContainer("Employees")
-            .HasPartitionKey(x => x.Id);
+            .HasPartitionKey(x => x.Id)
+            .HasNoDiscriminator();
 
         base.OnModelCreating(modelBuilder);
     }

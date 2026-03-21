@@ -5,9 +5,9 @@ namespace Cojonux.Application.Common.Interfaces;
 
 public interface IApplicationDbContext
 {
-    DbSet<TodoList> TodoLists { get; set; }
+    //DbSet<TodoList> TodoLists { get; set; }
 
-    DbSet<TodoItem> TodoItems { get; set; }
+    //DbSet<TodoItem> TodoItems { get; set; }
 
     DbSet<Employee> Employees { get; set; }
 

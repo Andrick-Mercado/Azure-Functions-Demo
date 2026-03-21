@@ -20,18 +20,26 @@ public class TestingTimer
     [Function("TestingTimer")]
     public async Task TestingTimerAsync([TimerTrigger("0 30 * * * *", RunOnStartup = true)] TimerInfo myTimer, CancellationToken cancellationToken)
     {
-        _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
-
-        if (myTimer.ScheduleStatus is not null)
+        try
         {
-            _logger.LogInformation($"Next timer schedule at: {myTimer.ScheduleStatus.Next}");
+
+            _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
+            if (myTimer.ScheduleStatus is not null)
+            {
+                _logger.LogInformation($"Next timer schedule at: {myTimer.ScheduleStatus.Next}");
+            }
+            _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
+
+            var employees = await _context.Employees
+                //.Where(x => x.Name.StartsWith("A"))
+                .ToListAsync(cancellationToken);
+
+            _logger.LogInformation(employees.ToJsonCamelCase());
         }
-
-        _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
-
-
-        var employees = await _context.Employees.ToListAsync(cancellationToken);
-
-        _logger.LogInformation(employees.ToJsonCamelCase());
+        catch (Exception e)
+        {
+            Console.WriteLine($"Error in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
+            throw;
+        }
     }
 }

@@ -13,7 +13,7 @@ public static class MiExtensions
         return JsonSerializer.Serialize(obj, options);
     }
 
-    public static T FromJsonCamelCase<T>(this string json)
+    public static T? FromJsonCamelCase<T>(this string json)
     {
         var options = new JsonSerializerOptions
         {

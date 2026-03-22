@@ -2,6 +2,6 @@
 
 public class AppSettings
 {
-    public string CosmosDbEndpoint { get; set; }
-    public string CosmosDbMasterKey { get; set; }
+    public string CosmosDbEndpoint { get; set; } = null!;
+    public string CosmosDbMasterKey { get; set; } = null!;
 }

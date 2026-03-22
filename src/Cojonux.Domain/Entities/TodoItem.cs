@@ -8,13 +8,13 @@ public class TodoItem : AuditableEntity, IHasDomainEvent
 {
     public int Id { get; set; }
 
-    public TodoList List { get; set; }
+    public TodoList? List { get; set; }
 
     public int ListId { get; set; }
 
-    public string Title { get; set; }
+    public string? Title { get; set; }
 
-    public string Note { get; set; }
+    public string? Note { get; set; }
 
     public PriorityLevel Priority { get; set; }
 

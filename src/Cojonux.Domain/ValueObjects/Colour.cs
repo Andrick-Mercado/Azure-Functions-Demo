@@ -9,10 +9,6 @@ public class Colour : ValueObject
     {
     }
 
-    private Colour()
-    {
-    }
-
     private Colour(string code)
     {
         Code = code;
@@ -20,7 +16,7 @@ public class Colour : ValueObject
 
     public static Colour From(string code)
     {
-        var colour = new Colour { Code = code };
+        var colour = new Colour(code);
 
         if (!SupportedColours.Contains(colour))
         {

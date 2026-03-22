@@ -37,7 +37,7 @@ public class TestingTimer
         }
         catch (Exception e)
         {
-            Console.WriteLine($"Error in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
+            _logger.LogCritical($"Error in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
             throw;
         }
     }

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Cojonux.Infrastructure;
 using Microsoft.Azure.Functions.Worker.Builder;
+using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,12 +14,11 @@ var builder = FunctionsApplication.CreateBuilder(args);
 builder.ConfigureFunctionsWebApplication();
 
 // Application Insights isn't enabled by default. See https://aka.ms/AAt8mw4.
-// builder.Services
-//     .AddApplicationInsightsTelemetryWorkerService()
-//     .ConfigureFunctionsApplicationInsights();
+builder.Services.AddApplicationInsightsTelemetryWorkerService();
+builder.Services.ConfigureFunctionsApplicationInsights();
 
 var appName = Assembly.GetExecutingAssembly().GetName().Name;
-Log.Logger = new LoggerConfiguration()
+var loggerConfiguration = new LoggerConfiguration()
     .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
     .MinimumLevel.Override("Worker", LogEventLevel.Warning)
     .MinimumLevel.Override("Host", LogEventLevel.Warning)
@@ -29,9 +29,15 @@ Log.Logger = new LoggerConfiguration()
     .MinimumLevel.Override("Azure.Identity", LogEventLevel.Error)
     .Enrich.WithProperty("Application", appName)
     .Enrich.FromLogContext()
-    //.WriteTo.ApplicationInsights(TelemetryConfiguration.CreateDefault(), TelemetryConverter.Traces)
-    .WriteTo.Console(theme: AnsiConsoleTheme.Code)
-    .CreateLogger();
+    .WriteTo.Console(theme: AnsiConsoleTheme.Code);
+
+var aiConnectionString = builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"];
+if (!string.IsNullOrEmpty(aiConnectionString))
+{
+    loggerConfiguration.WriteTo.ApplicationInsights(aiConnectionString, TelemetryConverter.Traces);
+}
+
+Log.Logger = loggerConfiguration.CreateLogger();
 
 builder.Services.AddLogging(lb => { lb.ClearProviders().AddSerilog(Log.Logger, true);});
 //builder.Services.AddLogging(lb => { lb.AddSerilog(Log.Logger, true); });

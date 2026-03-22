@@ -18,11 +18,10 @@ public class TestingTimer
     }
 
     [Function("TestingTimer")]
-    public async Task TestingTimerAsync([TimerTrigger("0 30 * * * *", RunOnStartup = true)] TimerInfo myTimer, CancellationToken cancellationToken)
+    public async Task TestingTimerAsync([TimerTrigger("0 30 12 * * *", RunOnStartup = true)] TimerInfo myTimer, CancellationToken cancellationToken)
     {
         try
         {
-
             _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
             if (myTimer.ScheduleStatus is not null)
             {

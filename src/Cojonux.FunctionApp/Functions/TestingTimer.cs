@@ -18,10 +18,11 @@ public class TestingTimer
     }
 
     [Function("TestingTimer")]
-    public async Task TestingTimerAsync([TimerTrigger("0 30 12 * * *", RunOnStartup = true)] TimerInfo myTimer, CancellationToken cancellationToken)
+    public async Task TestingTimerAsync([TimerTrigger("0 * * * * *", RunOnStartup = false)] TimerInfo myTimer, CancellationToken cancellationToken)
     {
         try
         {
+            _logger.LogInformation(GetAllCancellationTokenMetaData(cancellationToken));
             _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
             if (myTimer.ScheduleStatus is not null)
             {
@@ -41,4 +42,12 @@ public class TestingTimer
             throw;
         }
     }
+
+    private static string GetAllCancellationTokenMetaData(CancellationToken cancellationToken)
+    {
+        return $"IsCancellationRequested: {cancellationToken.IsCancellationRequested}, " +
+               $"CanBeCanceled: {cancellationToken.CanBeCanceled}, " +
+               $"WaitHandle: {cancellationToken.WaitHandle}";
+    }
+
 }

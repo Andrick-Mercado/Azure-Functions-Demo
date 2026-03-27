@@ -30,6 +30,8 @@ public class TestingTimer
             }
             _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
 
+            await Task.Delay(TimeSpan.FromSeconds(55), cancellationToken);
+
             var employees = await _context.Employees
                 //.Where(x => x.Name.StartsWith("A"))
                 .ToListAsync(cancellationToken);

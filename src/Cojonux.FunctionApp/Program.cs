@@ -47,7 +47,7 @@ builder.Services.AddInfrastructure();
 if (builder.Configuration["Environment"] == "Development")
     builder.Services.AddAppSettings(builder.Configuration);
 else
-    builder.Services.AddAppSettings(builder.Configuration); // TODO - Here use Azure KeyVault
+    builder.Services.AddAppSettings(builder.Configuration);
 
 
 builder.Build().Run();

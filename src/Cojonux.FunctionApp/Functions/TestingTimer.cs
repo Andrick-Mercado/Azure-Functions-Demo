@@ -60,6 +60,9 @@ public class TestingTimer
         if (_appLifetime.ApplicationStopped.IsCancellationRequested)
             return "Host has stopped";
 
+        if(_appLifetime.ApplicationStarted.IsCancellationRequested)
+            return "Host is starting up, why did it fail?";
+
         return "Function-level cancellation (timeout or manual trigger)";
     }
 }

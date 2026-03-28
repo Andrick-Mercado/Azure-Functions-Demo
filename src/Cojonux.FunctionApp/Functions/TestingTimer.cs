@@ -38,9 +38,15 @@ public class TestingTimer
 
             _logger.LogInformation(employees.ToJsonCamelCase());
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogInformation($"{nameof(TestingTimerAsync)} was cancelled.");
+            _logger.LogInformation(GetAllCancellationTokenMetaData(cancellationToken));
+            throw;
+        }
         catch (Exception e)
         {
-            _logger.LogCritical($"Error in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
+            _logger.LogCritical($"Exception in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
             throw;
         }
     }
@@ -48,8 +54,7 @@ public class TestingTimer
     private static string GetAllCancellationTokenMetaData(CancellationToken cancellationToken)
     {
         return $"IsCancellationRequested: {cancellationToken.IsCancellationRequested}, " +
-               $"CanBeCanceled: {cancellationToken.CanBeCanceled}, " +
-               $"WaitHandle: {cancellationToken.WaitHandle}";
+               $"CanBeCanceled: {cancellationToken.CanBeCanceled}";
     }
 
 }

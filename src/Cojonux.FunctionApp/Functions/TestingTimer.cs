@@ -2,6 +2,7 @@
 using Cojonux.Infrastructure.ExtMethods;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Cojonux.FunctionApp.Functions;
@@ -10,11 +11,13 @@ public class TestingTimer
 {
     private readonly ILogger<TestingTimer> _logger;
     private readonly IApplicationDbContext _context;
+    private readonly IHostApplicationLifetime _appLifetime;
 
-    public TestingTimer(ILogger<TestingTimer> logger, IApplicationDbContext context)
+    public TestingTimer(ILogger<TestingTimer> logger, IApplicationDbContext context, IHostApplicationLifetime appLifetime)
     {
         _logger = logger;
         _context = context;
+        _appLifetime = appLifetime;
     }
 
     [Function("TestingTimer")]
@@ -22,13 +25,11 @@ public class TestingTimer
     {
         try
         {
-            _logger.LogInformation(GetAllCancellationTokenMetaData(cancellationToken));
-            _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
+            _logger.LogInformation("C# Timer trigger function executed at: {Time}", DateTime.UtcNow);
             if (myTimer.ScheduleStatus is not null)
             {
-                _logger.LogInformation($"Next timer schedule at: {myTimer.ScheduleStatus.Next}");
+                _logger.LogInformation("Next timer schedule at: {Next}", myTimer.ScheduleStatus.Next);
             }
-            _logger.LogInformation($"C# Timer trigger function executed at: {DateTime.Now}");
 
             await Task.Delay(TimeSpan.FromSeconds(55), cancellationToken);
 
@@ -40,21 +41,25 @@ public class TestingTimer
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogInformation($"{nameof(TestingTimerAsync)} was cancelled.");
-            _logger.LogInformation(GetAllCancellationTokenMetaData(cancellationToken));
+            var reason = GetCancellationReason();
+            _logger.LogCritical("{Function} was cancelled. Reason: {Reason}", nameof(TestingTimerAsync), reason);
             throw;
         }
         catch (Exception e)
         {
-            _logger.LogCritical($"Exception in {nameof(TestingTimerAsync)}: {e.Message}, {e.StackTrace}");
+            _logger.LogCritical(e, "Exception in {Function}", nameof(TestingTimerAsync));
             throw;
         }
     }
 
-    private static string GetAllCancellationTokenMetaData(CancellationToken cancellationToken)
+    private string GetCancellationReason()
     {
-        return $"IsCancellationRequested: {cancellationToken.IsCancellationRequested}, " +
-               $"CanBeCanceled: {cancellationToken.CanBeCanceled}";
-    }
+        if (_appLifetime.ApplicationStopping.IsCancellationRequested)
+            return "Host is shutting down (scale-in, restart, or deployment)";
 
+        if (_appLifetime.ApplicationStopped.IsCancellationRequested)
+            return "Host has stopped";
+
+        return "Function-level cancellation (timeout or manual trigger)";
+    }
 }

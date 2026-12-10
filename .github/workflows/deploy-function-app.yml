@@ -1,0 +1,105 @@
+name: Deploy Function App
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: Cojonux.FunctionApp.sln
+  FUNCTIONAPP_PROJECT: src/Cojonux.FunctionApp/Cojonux.FunctionApp.csproj
+  PUBLISH_DIR: artifacts/publish
+  AZURE_FUNCTIONAPP_NAME: cojonux-func-test-eastus
+  AZURE_FUNCTIONAPP_SLOT: staging
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+      - name: Build
+        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-build --verbosity minimal
+
+      - name: Publish
+        run: >
+          dotnet publish ${{ env.FUNCTIONAPP_PROJECT }}
+          --configuration Release
+          --output ${{ env.PUBLISH_DIR }}
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: functionapp
+          path: ${{ env.PUBLISH_DIR }}
+          if-no-files-found: error
+          retention-days: 5
+
+  deploy:
+    name: Deploy staging and swap to production
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ env.AZURE_FUNCTIONAPP_NAME }}.azurewebsites.net
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: functionapp
+          path: ${{ env.PUBLISH_DIR }}
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy to staging slot
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.AZURE_FUNCTIONAPP_NAME }}
+          slot-name: ${{ env.AZURE_FUNCTIONAPP_SLOT }}
+          package: ${{ env.PUBLISH_DIR }}
+          scm-do-build-during-deployment: false
+          enable-oryx-build: false
+
+      - name: Swap staging into production
+        run: |
+          resourceGroup=$(az functionapp list \
+            --query "[?name=='${{ env.AZURE_FUNCTIONAPP_NAME }}'].resourceGroup" \
+            -o tsv)
+          az functionapp deployment slot swap \
+            --name "${{ env.AZURE_FUNCTIONAPP_NAME }}" \
+            --resource-group "$resourceGroup" \
+            --slot "${{ env.AZURE_FUNCTIONAPP_SLOT }}" \
+            --target-slot production

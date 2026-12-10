@@ -1,0 +1,51 @@
+name: pr_verify
+
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pr-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  SOLUTION_PATH: Cojonux.FunctionApp.sln
+  FUNCTIONAPP_PROJECT: src/Cojonux.FunctionApp/Cojonux.FunctionApp.csproj
+
+jobs:
+  pr_verify:
+    name: PR merge safety checks
+    if: github.event.pull_request.draft == false
+    runs-on: windows-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        shell: pwsh
+        run: dotnet restore ${{ env.SOLUTION_PATH }}
+
+      - name: Build solution (Release)
+        shell: pwsh
+        run: dotnet build ${{ env.SOLUTION_PATH }} --configuration Release --no-restore
+
+      - name: Test solution (Release)
+        shell: pwsh
+        run: dotnet test ${{ env.SOLUTION_PATH }} --configuration Release --no-build --verbosity normal
+
+      - name: Publish Function App (Release)
+        shell: pwsh
+        run: |
+          dotnet publish ${{ env.FUNCTIONAPP_PROJECT }} `
+            --configuration Release `
+            --output ./artifacts/publish

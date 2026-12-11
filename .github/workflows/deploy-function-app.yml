@@ -20,6 +20,7 @@ env:
   AZURE_FUNCTIONAPP_NAME: cojonux-func-test-eastus
   AZURE_FUNCTIONAPP_SLOT: staging
   AZURE_FUNCTIONAPP_TARGET_SLOT: production
+  AZURE_RESOURCE_GROUP: cojonux-rg-test-eastus-demo
 
 jobs:
   build:
@@ -96,11 +97,8 @@ jobs:
 
       - name: Swap staging into production
         run: |
-          resourceGroup=$(az functionapp list \
-            --query "[?name=='${{ env.AZURE_FUNCTIONAPP_NAME }}'].resourceGroup" \
-            -o tsv)
           az webapp deployment slot swap \
-            -g "$resourceGroup" \
+            -g "${{ env.AZURE_RESOURCE_GROUP }}" \
             -n "${{ env.AZURE_FUNCTIONAPP_NAME }}" \
             --slot "${{ env.AZURE_FUNCTIONAPP_SLOT }}" \
             --target-slot "${{ env.AZURE_FUNCTIONAPP_TARGET_SLOT }}"
